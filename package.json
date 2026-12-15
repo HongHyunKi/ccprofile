@@ -1,5 +1,5 @@
 {
-  "name": "ccprofile",
+  "name": "ccprofile-cli",
   "version": "0.1.0",
   "description": "Switch Claude Code accounts from your terminal, using the official CLAUDE_CONFIG_DIR. Unofficial.",
   "keywords": [

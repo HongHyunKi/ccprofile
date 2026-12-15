@@ -15,7 +15,7 @@ ccprofile が使うのは `CLAUDE_CONFIG_DIR` だけです。これは複数の�
 macOS または Linux の zsh、Node.js 22 以降、Claude Code が必要です。
 
 ```sh
-npm install -g ccprofile
+npm install -g ccprofile-cli
 echo 'eval "$(ccprofile init zsh)"' >> ~/.zshrc
 source ~/.zshrc
 ```
@@ -56,7 +56,7 @@ cp -R ~/.claude/skills ~/.ccprofile/profiles/work/
 
 ## アンインストール
 
-アカウントごとに `ccprofile rm <名前>` を実行し、`~/.zshrc` から `eval` の行を削除してから、`npm uninstall -g ccprofile` を実行してください。
+アカウントごとに `ccprofile rm <名前>` を実行し、`~/.zshrc` から `eval` の行を削除してから、`npm uninstall -g ccprofile-cli` を実行してください。
 
 ## 開発
 

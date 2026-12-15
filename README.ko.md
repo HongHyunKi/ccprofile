@@ -15,7 +15,7 @@ ccprofile은 여러 계정에 동시에 로그인해 두는 [공식 문서의 �
 macOS 또는 Linux의 zsh, Node.js 22 이상, Claude Code가 필요합니다.
 
 ```sh
-npm install -g ccprofile
+npm install -g ccprofile-cli
 echo 'eval "$(ccprofile init zsh)"' >> ~/.zshrc
 source ~/.zshrc
 ```
@@ -56,7 +56,7 @@ cp -R ~/.claude/skills ~/.ccprofile/profiles/work/
 
 ## 제거
 
-계정마다 `ccprofile rm <이름>`을 실행하고, `~/.zshrc`에서 `eval` 줄을 지운 뒤 `npm uninstall -g ccprofile`을 실행하세요.
+계정마다 `ccprofile rm <이름>`을 실행하고, `~/.zshrc`에서 `eval` 줄을 지운 뒤 `npm uninstall -g ccprofile-cli`를 실행하세요.
 
 ## 개발
 

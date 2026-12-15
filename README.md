@@ -15,7 +15,7 @@ It is meant for keeping separate accounts apart, such as work and personal. This
 Requires zsh on macOS or Linux, Node.js 22 or later, and Claude Code.
 
 ```sh
-npm install -g ccprofile
+npm install -g ccprofile-cli
 echo 'eval "$(ccprofile init zsh)"' >> ~/.zshrc
 source ~/.zshrc
 ```
@@ -56,7 +56,7 @@ cp -R ~/.claude/skills ~/.ccprofile/profiles/work/
 
 ## Uninstall
 
-Run `ccprofile rm <name>` for each account, remove the `eval` line from `~/.zshrc`, then run `npm uninstall -g ccprofile`.
+Run `ccprofile rm <name>` for each account, remove the `eval` line from `~/.zshrc`, then run `npm uninstall -g ccprofile-cli`.
 
 ## Development
 
