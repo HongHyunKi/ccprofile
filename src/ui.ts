@@ -11,31 +11,35 @@ const SPRITES = [
 ]
 // 256-color codes, because macOS Terminal does not always support true color.
 const COLORS = [79, 215, 141, 117, 211, 149]
+const GRAY = 243
 
 const fancy = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR
 const dim = (text: string): string => `\x1b[2m${text}\x1b[0m`
 
-function sprite(index: number): string[] {
+function sprite(index: number, color: number): string[] {
   const pixels = SPRITES[index % SPRITES.length]!
-  return [0, 2, 4].map((y) =>
-    Array.from(pixels[y]!, (top, x) => {
+  // macOS Terminal leaves gaps between lines of block characters, but not between backgrounds.
+  const full = `\x1b[48;5;${color}m \x1b[49m`
+  return [0, 2, 4].map((y) => {
+    const line = Array.from(pixels[y]!, (top, x) => {
       const bottom = pixels[y + 1]![x]
-      if (top === '#') return bottom === '#' ? '█' : '▀'
+      if (top === '#') return bottom === '#' ? full : '▀'
       return bottom === '#' ? '▄' : ' '
     }).join('')
-  )
+    return `\x1b[38;5;${color}m${line}\x1b[0m`
+  })
 }
 
 /** Sprite on the left, with the email as the most prominent text. */
 function card(name: string, note: string, selected = true): string[] {
   const index = listProfiles().indexOf(name)
   // The color shifts each time the sprites repeat, so 36 accounts look different.
-  const color = `\x1b[38;5;${COLORS[(index + Math.floor(index / SPRITES.length)) % COLORS.length]}m`
-  const art = sprite(index).map((line) => (selected ? `${color}${line}\x1b[0m` : dim(line)))
+  const color = COLORS[(index + Math.floor(index / SPRITES.length)) % COLORS.length]!
+  const art = sprite(index, selected ? color : GRAY)
   const email = profileEmail(name)
   return [
     `  ${art[0]}`,
-    `  ${art[1]}   ${selected ? `\x1b[1m${color}${email}\x1b[0m` : email}`,
+    `  ${art[1]}   ${selected ? `\x1b[1;38;5;${color}m${email}\x1b[0m` : email}`,
     `  ${art[2]}   ${dim(note)}`
   ]
 }
