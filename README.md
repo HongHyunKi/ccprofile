@@ -1,0 +1,80 @@
+# ccprofile
+
+Switch Claude Code accounts from your terminal, without logging out.
+
+ccprofile uses only `CLAUDE_CONFIG_DIR`, the [documented way](https://code.claude.com/docs/en/authentication#log-in-with-multiple-accounts) to stay signed in to several accounts. Claude Code handles every login itself. ccprofile never reads or copies your login tokens.
+
+```
+$ ccprofile
+
+  █▄     ▄█
+  ██▀███▀██   me@example.com
+  ▀███████▀   default · active
+
+   ▄▄▄█▄▄▄
+▶ ██▄███▄██   me@company.com
+   █▄█▄█▄█    work
+
+  ↑↓ move   enter switch   q quit
+```
+
+It is meant for keeping separate accounts apart, such as work and personal. This is an unofficial project, not affiliated with Anthropic.
+
+## Install
+
+Requires zsh on macOS or Linux, Node.js 22 or later, and Claude Code.
+
+```sh
+npm install -g ccprofile
+echo 'eval "$(ccprofile init zsh)"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+## Use
+
+| Command | What it does |
+|---|---|
+| `ccprofile` | Pick an account with ↑/↓ and Enter |
+| `ccprofile work` | Switch to `work` |
+| `ccprofile default` | Switch back to your original account |
+| `ccprofile add work` | Add an account and log in, or log in again |
+| `ccprofile rm work` | Log out and delete the profile, including its conversations |
+
+Set `NO_COLOR=1` for plain text without pixel art.
+
+Then run `claude` as usual. Terminals that are already open use the new account from their next command. Run `/status` in Claude Code to check which account is active.
+
+A running session keeps its account. Quit and start `claude` again to use the new one. `claude --continue` and `/resume` only show conversations from the active account.
+
+## What stays separate
+
+Everything. Each added account gets its own folder in `~/.ccprofile/profiles`, and Claude Code keeps that account's login, conversations, settings, MCP servers, skills and plugins there.
+
+Your original account does not change. ccprofile never writes to `~/.claude` or `~/.claude.json`, and `default` runs Claude Code exactly as before.
+
+A new account therefore starts empty. To bring something over, copy it yourself:
+
+```sh
+cp -R ~/.claude/skills ~/.ccprofile/profiles/work/
+```
+
+## Limits
+
+- `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `apiKeyHelper` take priority over any login. ccprofile warns you when one is set.
+- `CLAUDE_CODE_OAUTH_TOKEN` is unset in your shell while an added account is active, and restored when you switch back to `default`.
+- Apps that choose an account themselves, such as Orca, can be overridden by ccprofile in their terminals. Use `ccprofile default` there.
+
+## Uninstall
+
+Run `ccprofile rm <name>` for each account, remove the `eval` line from `~/.zshrc`, then run `npm uninstall -g ccprofile`.
+
+## Development
+
+```sh
+npm install
+npm test   # needs zsh
+```
+
+## License
+
+MIT

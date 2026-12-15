@@ -1,0 +1,42 @@
+{
+  "name": "ccprofile",
+  "version": "0.1.0",
+  "description": "Switch Claude Code accounts from your terminal, using the official CLAUDE_CONFIG_DIR. Unofficial.",
+  "keywords": [
+    "claude-code",
+    "account-switcher",
+    "cli",
+    "zsh"
+  ],
+  "license": "MIT",
+  "author": "Hyunki Hong (https://github.com/HongHyunKi)",
+  "homepage": "https://github.com/HongHyunKi/ccprofile#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HongHyunKi/ccprofile.git"
+  },
+  "bugs": "https://github.com/HongHyunKi/ccprofile/issues",
+  "type": "module",
+  "bin": {
+    "ccprofile": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "os": [
+    "darwin",
+    "linux"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test test/*.test.js",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.0.2"
+  }
+}
