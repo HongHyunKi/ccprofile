@@ -6,19 +6,7 @@
 
 ccprofile が使うのは `CLAUDE_CONFIG_DIR` だけです。これは複数のアカウントに同時にログインしておくための[公式ドキュメントの方法](https://code.claude.com/docs/en/authentication#log-in-with-multiple-accounts)です。ログインはすべて Claude Code 自身が処理し、ccprofile がログイントークンを読み取ったりコピーしたりすることはありません。
 
-```
-$ ccprofile
-
-  █▄     ▄█
-  ██▀███▀██   me@example.com
-  ▀███████▀   default · active
-
-   ▄▄▄█▄▄▄
-▶ ██▄███▄██   me@company.com
-   █▄█▄█▄█    work
-
-  ↑↓ move   enter switch   q quit
-```
+<img src="assets/demo.png" width="538" alt="2つのアカウントをドット絵のキャラクターで表示し、仕事用アカウントを選択している ccprofile の画面">
 
 仕事用と個人用など、別々のアカウントを分けて使うためのツールです。Anthropic とは関係のない非公式プロジェクトです。
 

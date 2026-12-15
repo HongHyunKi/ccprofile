@@ -6,19 +6,7 @@ Switch Claude Code accounts from your terminal, without logging out.
 
 ccprofile uses only `CLAUDE_CONFIG_DIR`, the [documented way](https://code.claude.com/docs/en/authentication#log-in-with-multiple-accounts) to stay signed in to several accounts. Claude Code handles every login itself. ccprofile never reads or copies your login tokens.
 
-```
-$ ccprofile
-
-  █▄     ▄█
-  ██▀███▀██   me@example.com
-  ▀███████▀   default · active
-
-   ▄▄▄█▄▄▄
-▶ ██▄███▄██   me@company.com
-   █▄█▄█▄█    work
-
-  ↑↓ move   enter switch   q quit
-```
+<img src="assets/demo.png" width="538" alt="ccprofile showing two accounts as pixel-art characters, with the work account selected">
 
 It is meant for keeping separate accounts apart, such as work and personal. This is an unofficial project, not affiliated with Anthropic.
 
