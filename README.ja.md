@@ -1,0 +1,82 @@
+# ccprofile
+
+[English](README.md) | [한국어](README.ko.md) | **日本語**
+
+ログアウトせずに、ターミナルから Claude Code のアカウントを切り替えられます。
+
+ccprofile が使うのは `CLAUDE_CONFIG_DIR` だけです。これは複数のアカウントに同時にログインしておくための[公式ドキュメントの方法](https://code.claude.com/docs/en/authentication#log-in-with-multiple-accounts)です。ログインはすべて Claude Code 自身が処理し、ccprofile がログイントークンを読み取ったりコピーしたりすることはありません。
+
+```
+$ ccprofile
+
+  █▄     ▄█
+  ██▀███▀██   me@example.com
+  ▀███████▀   default · active
+
+   ▄▄▄█▄▄▄
+▶ ██▄███▄██   me@company.com
+   █▄█▄█▄█    work
+
+  ↑↓ move   enter switch   q quit
+```
+
+仕事用と個人用など、別々のアカウントを分けて使うためのツールです。Anthropic とは関係のない非公式プロジェクトです。
+
+## インストール
+
+macOS または Linux の zsh、Node.js 22 以降、Claude Code が必要です。
+
+```sh
+npm install -g ccprofile
+echo 'eval "$(ccprofile init zsh)"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+## 使い方
+
+| コマンド | 動作 |
+|---|---|
+| `ccprofile` | ↑/↓ と Enter でアカウントを選択 |
+| `ccprofile work` | `work` に切り替え |
+| `ccprofile default` | 元のアカウントに戻す |
+| `ccprofile add work` | アカウントを追加してログイン（既にある場合は再ログイン） |
+| `ccprofile rm work` | ログアウトし、会話履歴を含めてプロファイルを削除 |
+
+ドット絵なしのテキスト表示にするには `NO_COLOR=1` を設定してください。
+
+切り替えた後は、いつもどおり `claude` を実行します。すでに開いているターミナルも、次のコマンドから新しいアカウントを使います。現在のアカウントは Claude Code の `/status` で確認できます。
+
+実行中のセッションのアカウントは変わりません。新しいアカウントを使うには、終了してから `claude` を起動し直してください。`claude --continue` と `/resume` には、現在のアカウントの会話だけが表示されます。
+
+## 分離されるもの
+
+すべて分離されます。追加したアカウントごとに `~/.ccprofile/profiles` にフォルダーが作られ、Claude Code はそのアカウントのログイン、会話履歴、設定、MCP サーバー、スキル、プラグインをそこに保存します。
+
+元のアカウントは変わりません。ccprofile が `~/.claude` や `~/.claude.json` に書き込むことはなく、`default` では Claude Code がこれまでとまったく同じように動作します。
+
+そのため、新しいアカウントは空の状態から始まります。引き継ぎたいものがあれば、自分でコピーしてください。
+
+```sh
+cp -R ~/.claude/skills ~/.ccprofile/profiles/work/
+```
+
+## 制限事項
+
+- `ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`apiKeyHelper` は、どのログインよりも優先されます。設定されている場合は ccprofile が警告します。
+- 追加したアカウントを使っている間、シェルの `CLAUDE_CODE_OAUTH_TOKEN` は解除され、`default` に戻すと復元されます。
+- Orca のように独自にアカウントを選択するアプリのターミナルでは、ccprofile の選択がアプリの選択を上書きすることがあります。そこでは `ccprofile default` を使ってください。
+
+## アンインストール
+
+アカウントごとに `ccprofile rm <名前>` を実行し、`~/.zshrc` から `eval` の行を削除してから、`npm uninstall -g ccprofile` を実行してください。
+
+## 開発
+
+```sh
+npm install
+npm test   # zsh が必要
+```
+
+## ライセンス
+
+MIT

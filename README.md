@@ -1,5 +1,7 @@
 # ccprofile
 
+**English** | [한국어](README.ko.md) | [日本語](README.ja.md)
+
 Switch Claude Code accounts from your terminal, without logging out.
 
 ccprofile uses only `CLAUDE_CONFIG_DIR`, the [documented way](https://code.claude.com/docs/en/authentication#log-in-with-multiple-accounts) to stay signed in to several accounts. Claude Code handles every login itself. ccprofile never reads or copies your login tokens.
