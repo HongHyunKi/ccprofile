@@ -6,7 +6,7 @@
 
 ccprofile은 여러 계정에 동시에 로그인해 두는 [공식 문서의 방법](https://code.claude.com/docs/en/authentication#log-in-with-multiple-accounts)인 `CLAUDE_CONFIG_DIR`만 사용합니다. 로그인은 모두 Claude Code가 직접 처리하며, ccprofile은 로그인 토큰을 읽거나 복사하지 않습니다.
 
-<img src="assets/demo.png" width="538" alt="두 계정을 도트 캐릭터로 보여주고 회사 계정을 선택한 ccprofile 화면">
+<img src="assets/demo.png" width="458" alt="네 개의 계정을 도트 캐릭터로 보여주고 회사 계정을 선택한 ccprofile 화면">
 
 회사 계정과 개인 계정처럼 서로 다른 계정을 분리해서 쓰기 위한 도구입니다. Anthropic과 관련 없는 비공식 프로젝트입니다.
 
