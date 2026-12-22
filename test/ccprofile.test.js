@@ -307,7 +307,7 @@ test(
     const tmux = (...args) =>
       spawnSync('tmux', ['-S', join(home, 'tmux'), '-f', '/dev/null', ...args], {
         encoding: 'utf8',
-        env: { ...process.env, ...env, LC_ALL: 'C.UTF-8' }
+        env: { ...process.env, ...env, LC_ALL: 'C.UTF-8', XDG_CONFIG_HOME: join(home, '.config') }
       })
     const until = async (text) => {
       for (let i = 0; i < 150; i++) {
