@@ -9,6 +9,7 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  rmSync,
   symlinkSync,
   writeFileSync
 } from 'node:fs'
@@ -71,7 +72,7 @@ const original = () =>
       })
   })
 
-test('accounts start empty and the original account is never written to', () => {
+test('accounts start without the original data and the original account is never written to', () => {
   writeFileSync(
     join(home, '.claude.json'),
     '{"oauthAccount":{"emailAddress":"me@example.com"},"mcpServers":{"mine":{}}}'
@@ -165,4 +166,63 @@ test('apps reading the login shell environment still see the original account', 
     }).stdout.trim()
   assert.equal(read(), 'RUN dir=none')
   assert.equal(read({ CLAUDE_CONFIG_DIR: `${home}/own` }), `RUN dir=${home}/own`)
+})
+
+test('switching links missing skills and rm keeps the originals', () => {
+  const skill = (root, name, text) => {
+    mkdirSync(join(root, name), { recursive: true })
+    writeFileSync(join(root, name, 'SKILL.md'), text)
+  }
+  const source = join(home, '.claude/skills')
+  const target = join(profile('work'), 'skills')
+  const read = (name) => readFileSync(join(target, name, 'SKILL.md'), 'utf8')
+  writeFileSync(join(home, '.claude.json'), '{}')
+  skill(source, 'one', 'one')
+  skill(source, 'synced', 'account')
+  skill(source, '.trash', 'old')
+  // Installers link skills with relative paths.
+  skill(join(home, '.agents/skills'), 'linked', 'linked')
+  symlinkSync('../../.agents/skills/linked', join(source, 'linked'))
+
+  run(['add', 'work'])
+  assert.deepEqual(readdirSync(target).sort(), ['linked', 'one'])
+  assert.equal(read('linked'), 'linked')
+
+  skill(source, 'two', 'two')
+  skill(source, 'mine', 'original')
+  skill(target, 'mine', 'work')
+  const before = original()
+  const result = run(['work'])
+  assert.equal(result.status, 0, result.stderr)
+  assert.doesNotMatch(result.stderr, /link skills/)
+  assert.equal(read('two'), 'two')
+  assert.equal(read('mine'), 'work')
+
+  run(['rm', 'work'], { input: 'y\n' })
+  assert.equal(existsSync(profile('work')), false)
+  assert.deepEqual(original(), before)
+})
+
+test('switching drops links to deleted skills only', () => {
+  const source = join(home, '.claude/skills')
+  const target = join(profile('work'), 'skills')
+  for (const name of ['kept', 'gone']) mkdirSync(join(source, name), { recursive: true })
+  mkdirSync(join(home, '.agents/skills/linked'), { recursive: true })
+  symlinkSync('../../.agents/skills/linked', join(source, 'linked'))
+  run(['add', 'work'])
+  assert.deepEqual(readdirSync(target).sort(), ['gone', 'kept', 'linked'])
+
+  mkdirSync(join(target, 'mine'))
+  symlinkSync(join(home, 'elsewhere'), join(target, 'other'))
+  rmSync(join(source, 'gone'), { recursive: true })
+  // The original account's own link breaks: it must not be linked again.
+  rmSync(join(home, '.agents'), { recursive: true })
+  run(['work'])
+  assert.deepEqual(readdirSync(target).sort(), ['kept', 'mine', 'other'])
+
+  rmSync(source, { recursive: true })
+  const result = run(['work'])
+  assert.equal(result.status, 0, result.stderr)
+  assert.doesNotMatch(result.stderr, /link skills/)
+  assert.deepEqual(readdirSync(target).sort(), ['mine', 'other'])
 })

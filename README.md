@@ -38,15 +38,11 @@ A running session keeps its account. Quit and start `claude` again to use the ne
 
 ## What stays separate
 
-Everything. Each added account gets its own folder in `~/.ccprofile/profiles`, and Claude Code keeps that account's login, conversations, settings, MCP servers, skills and plugins there.
+Everything except skills. Each added account gets its own folder in `~/.ccprofile/profiles`, and Claude Code keeps that account's login, conversations, settings, MCP servers and plugins there.
 
 Your original account does not change. ccprofile never writes to `~/.claude` or `~/.claude.json`, and `default` runs Claude Code exactly as before.
 
-A new account therefore starts empty. To bring something over, copy it yourself:
-
-```sh
-cp -R ~/.claude/skills ~/.ccprofile/profiles/work/
-```
+Skills in `~/.claude/skills` are shared: each time you switch to an added account, ccprofile links the ones it does not have yet and removes links to skills you deleted. Editing a shared skill changes it for every account. To keep a skill to one account, put it only in `~/.ccprofile/profiles/<name>/skills`. Skills that come from plugins or that Claude Code syncs for an account are not shared.
 
 ## Limits
 
