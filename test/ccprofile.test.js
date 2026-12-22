@@ -119,6 +119,7 @@ test('rejects bad names and cleans up after a failed login', () => {
   assert.equal(run(['add', 'work'], { env: { FAIL_LOGIN: '1' } }).status, 1)
   assert.equal(existsSync(profile('work')), true)
   assert.equal(run(['nope']).status, 1)
+  assert.match(run(['init', 'constructor']).stderr, /Supported shells/)
 })
 
 test('accounts keep their order when another is added', () => {
@@ -209,6 +210,10 @@ test('switching links missing skills and rm keeps the originals', () => {
   skill(join(home, '.agents/skills'), 'linked', 'linked')
   symlinkSync('../../.agents/skills/linked', join(source, 'linked'))
 
+  // A link to itself and a loose file are not skills, and must not stop the others.
+  symlinkSync('loop', join(source, 'loop'))
+  writeFileSync(join(source, 'notes.md'), 'notes')
+
   run(['add', 'work'])
   assert.deepEqual(readdirSync(target).sort(), ['linked', 'one'])
   assert.equal(read('linked'), 'linked')
@@ -265,6 +270,9 @@ for (const powershell of windows ? ['pwsh', 'powershell'] : ['pwsh']) {
 function global:PSConsoleHostReadLine { 'typed' }
 ${loadHook}
 ${loadHook}
+# Reloading a profile that imports PSReadLine puts its function back.
+function global:PSConsoleHostReadLine { 'typed' }
+${loadHook}
 claude
 ccprofile work; claude
 Set-Content -LiteralPath '${current}' default
@@ -272,6 +280,10 @@ Set-Content -LiteralPath '${current}' default
 Set-Content -LiteralPath '${current}' work
 "RUN $(PSConsoleHostReadLine)"; claude
 ccprofile default; claude
+"RUN ok=$?"
+ccprofile nope 2>$null
+"RUN ok=$? code=$LASTEXITCODE"
+"RUN $((ccprofile -h)[0])"
 `
     const shell = (extra = {}) => {
       const result = spawnSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', script], {
@@ -283,7 +295,7 @@ ccprofile default; claude
       return result.stdout.split(/\r?\n/).filter((line) => line.startsWith('RUN'))
     }
     const work = `RUN dir=${profile('work')} token=none`
-    const expected = (own) => [own, work, 'RUN typed', own, 'RUN typed', work, own]
+    const expected = (own) => [own, work, 'RUN typed', own, 'RUN typed', work, own, 'RUN ok=True', 'RUN ok=False code=1', 'RUN Usage:']
     run(['default'])
     assert.deepEqual(shell(), expected('RUN dir=none token=none'))
     run(['default'])
@@ -303,7 +315,7 @@ test(
     run(['default'])
     const config = join(home, '.config/powershell')
     mkdirSync(config, { recursive: true })
-    writeFileSync(join(config, 'Microsoft.PowerShell_profile.ps1'), `${loadHook}\n`)
+    writeFileSync(join(config, 'Microsoft.PowerShell_profile.ps1'), `Import-Module PSReadLine\n${loadHook}\n`)
     const tmux = (...args) =>
       spawnSync('tmux', ['-S', join(home, 'tmux'), '-f', '/dev/null', ...args], {
         encoding: 'utf8',
@@ -321,6 +333,8 @@ test(
       const started = tmux('new-session', '-d', '-s', 'test', '-x', '200', '-y', '40', 'pwsh -NoLogo')
       assert.equal(started.status, 0, started.stderr)
       await until('PS ')
+      tmux('send-keys', '-t', 'test', '. $PROFILE; "re" + "loaded"', 'Enter')
+      await until('reloaded')
       // The terminal is already waiting at its prompt when another one switches.
       run(['work'])
       tmux('send-keys', '-t', 'test', 'claude', 'Enter')

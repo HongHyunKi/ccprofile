@@ -118,7 +118,8 @@ export function linkSkills(name: string): void {
   for (const skill of readdirSync(source)) {
     // Claude Code syncs `synced` per account.
     if (skill.startsWith('.') || skill === 'synced') continue
-    if (!statSync(join(source, skill), { throwIfNoEntry: false })?.isDirectory()) continue
+    // existsSync is also false for a link that points to itself, where statSync throws.
+    if (!existsSync(join(source, skill)) || !statSync(join(source, skill)).isDirectory()) continue
     try {
       // Windows needs no administrator rights for a junction. Other systems ignore the type.
       symlinkSync(join(source, skill), join(target, skill), 'junction')

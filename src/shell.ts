@@ -80,20 +80,30 @@ export const powershellHook = String.raw`function global:_ccprofile_sync {
 }
 
 function global:ccprofile {
+  [CmdletBinding()]
+  param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments = @())
   $env:CCPROFILE_HOOK = '1'
-  try { & (Get-Command ccprofile -CommandType Application | Select-Object -First 1) @args }
+  try { & (Get-Command ccprofile -CommandType Application | Select-Object -First 1) @Arguments }
   finally { $env:CCPROFILE_HOOK = $null }
+  $code = $LASTEXITCODE
   _ccprofile_sync
+  if ($code) {
+    # The CLI already printed the error. This only sets $? so that && stops.
+    $ErrorActionPreference = 'SilentlyContinue'
+    $failure = New-Object Exception "ccprofile exited with code $code"
+    $PSCmdlet.WriteError((New-Object Management.Automation.ErrorRecord $failure, 'ccprofile', 'NotSpecified', $null))
+  }
 }
 
-# Loading twice must not wrap the wrapper.
-if (-not (Test-Path variable:global:_ccprofile_readline)) {
-  $global:_ccprofile_readline = $function:PSConsoleHostReadLine
-  function global:PSConsoleHostReadLine {
-    $line = if ($global:_ccprofile_readline) { & $global:_ccprofile_readline } else { $Host.UI.ReadLine() }
+# Reloading the profile must not wrap the wrapper, but importing PSReadLine again replaces
+# it. So look at the current function, and let each wrapper keep the one it replaced.
+if ("$function:PSConsoleHostReadLine" -notlike '*_ccprofile_sync*') {
+  $_ccprofile_inner = $function:PSConsoleHostReadLine
+  $function:global:PSConsoleHostReadLine = {
+    $line = if ($_ccprofile_inner) { & $_ccprofile_inner } else { $Host.UI.ReadLine() }
     _ccprofile_sync
     $line
-  }
+  }.GetNewClosure()
 }
 _ccprofile_sync
 `

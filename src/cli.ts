@@ -125,7 +125,7 @@ async function main([command, arg]: string[]): Promise<void> {
   else if (command === 'add') add(arg ?? '')
   else if (command === 'rm') await remove(requireProfile(arg))
   else if (command === 'init') {
-    const hook = HOOKS[arg ?? '']
+    const hook = arg && Object.hasOwn(HOOKS, arg) ? HOOKS[arg] : undefined
     if (!hook) throw new Error('Supported shells: ccprofile init zsh, ccprofile init powershell')
     process.stdout.write(hook)
   } else if (['help', '-h', '--help'].includes(command)) process.stdout.write(HELP)
