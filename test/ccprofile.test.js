@@ -168,6 +168,20 @@ test('apps reading the login shell environment still see the original account', 
   assert.equal(read({ CLAUDE_CONFIG_DIR: `${home}/own` }), `RUN dir=${home}/own`)
 })
 
+test('omc sessions ignore the account the tmux server was started with', () => {
+  run(['add', 'work'])
+  // omc runs this in a tmux pane: the server's old environment, then ~/.zshrc, then claude.
+  const pane = (server) =>
+    spawnSync('zsh', ['-c', '. ~/.zshrc; claude'], {
+      encoding: 'utf8',
+      env: { ...env, TMUX: 'server', ...server }
+    }).stdout.trim()
+  assert.equal(pane({ CLAUDE_CODE_OAUTH_TOKEN: 'tok' }), `RUN dir=${profile('work')} token=none`)
+  run(['default'])
+  const stale = { CLAUDE_CONFIG_DIR: profile('work'), CCPROFILE_DEFAULT_DIR: `${home}/own` }
+  assert.equal(pane(stale), 'RUN dir=none token=none')
+})
+
 test('switching links missing skills and rm keeps the originals', () => {
   const skill = (root, name, text) => {
     mkdirSync(join(root, name), { recursive: true })
