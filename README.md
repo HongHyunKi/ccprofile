@@ -20,10 +20,17 @@ echo 'eval "$(ccprofile init zsh)"' >> ~/.zshrc
 source ~/.zshrc
 ```
 
-On Windows, install it and add the second line to the end of your PowerShell profile (`notepad $PROFILE`):
+On Windows, install it and open your PowerShell profile:
 
 ```powershell
 npm install -g ccprofile-cli
+if (!(Test-Path $PROFILE)) { New-Item -ItemType File -Path $PROFILE -Force }
+notepad $PROFILE
+```
+
+Add this line at the end, save, and open a new terminal:
+
+```powershell
 Invoke-Expression (ccprofile init powershell | Out-String)
 ```
 
