@@ -155,3 +155,14 @@ ccprofile default; claude
     [own, work, own, work, own]
   )
 })
+
+test('apps reading the login shell environment still see the original account', () => {
+  run(['add', 'work'])
+  const read = (extra = {}) =>
+    spawnSync('zsh', ['-ilc', 'echo "RUN dir=${CLAUDE_CONFIG_DIR:-none}"'], {
+      encoding: 'utf8',
+      env: { ...env, ...extra }
+    }).stdout.trim()
+  assert.equal(read(), 'RUN dir=none')
+  assert.equal(read({ CLAUDE_CONFIG_DIR: `${home}/own` }), `RUN dir=${home}/own`)
+})

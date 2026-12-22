@@ -53,6 +53,7 @@ cp -R ~/.claude/skills ~/.ccprofile/profiles/work/
 - `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `apiKeyHelper` take priority over any login. ccprofile warns you when one is set.
 - `CLAUDE_CODE_OAUTH_TOKEN` is unset in your shell while an added account is active, and restored when you switch back to `default`.
 - Apps that choose an account themselves, such as Orca, can be overridden by ccprofile in their terminals. Use `ccprofile default` there.
+- The selection applies to commands you type, not to `~/.zshrc` itself. Apps that read your environment from a login shell (Orca, editors) keep seeing your original account.
 
 ## Uninstall
 

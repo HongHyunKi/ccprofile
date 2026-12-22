@@ -1,5 +1,7 @@
 // The CLI cannot change its parent shell, so this hook applies the selection.
 // It runs before every command, which is how already-open terminals follow a switch.
+// It does not run when ~/.zshrc loads: apps such as Orca and editors read your
+// environment through `zsh -ilc`, and would take the profile for your own ~/.claude.
 export const zshHook = String.raw`_ccprofile_sync() {
   local root="$HOME/.ccprofile" name=''
   [[ -r "$root/current" ]] && name=$(<"$root/current")
@@ -36,5 +38,4 @@ ccprofile() {
 
 autoload -Uz add-zsh-hook
 add-zsh-hook preexec _ccprofile_sync
-_ccprofile_sync
 `
