@@ -38,15 +38,11 @@ source ~/.zshrc
 
 ## 분리되는 항목
 
-전부 분리됩니다. 추가한 계정마다 `~/.ccprofile/profiles`에 폴더가 생기고, Claude Code가 그 계정의 로그인, 대화 기록, 설정, MCP 서버, 스킬, 플러그인을 그 안에 저장합니다.
+스킬을 제외한 전부가 분리됩니다. 추가한 계정마다 `~/.ccprofile/profiles`에 폴더가 생기고, Claude Code가 그 계정의 로그인, 대화 기록, 설정, MCP 서버, 플러그인을 그 안에 저장합니다.
 
 원래 계정은 바뀌지 않습니다. ccprofile은 `~/.claude`와 `~/.claude.json`에 아무것도 쓰지 않으며, `default`에서는 Claude Code가 이전과 똑같이 동작합니다.
 
-따라서 새 계정은 빈 상태로 시작합니다. 가져오고 싶은 것이 있으면 직접 복사하세요.
-
-```sh
-cp -R ~/.claude/skills ~/.ccprofile/profiles/work/
-```
+`~/.claude/skills`의 스킬은 공유됩니다. 추가한 계정으로 전환할 때마다 ccprofile이 그 계정에 아직 없는 스킬을 링크하고, 원본이 삭제된 스킬의 링크는 지웁니다. 공유된 스킬을 수정하면 모든 계정에 반영됩니다. 한 계정에서만 쓸 스킬은 `~/.ccprofile/profiles/<이름>/skills`에만 두세요. 플러그인에 포함된 스킬과 Claude Code가 계정별로 동기화하는 스킬은 공유되지 않습니다.
 
 ## 제한 사항
 

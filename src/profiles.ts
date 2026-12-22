@@ -1,4 +1,15 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
@@ -83,6 +94,33 @@ export function createProfile(name: string): boolean {
   if (clash) throw new Error(`Profile '${clash}' already exists.`)
   mkdirSync(profileDir(name), { recursive: true, mode: 0o700 })
   return true
+}
+
+/** Links the original account's skills that the profile does not have yet, and drops links to deleted ones. */
+export function linkSkills(name: string): void {
+  const source = join(configDir('default'), 'skills')
+  if (name === 'default') return
+  const target = join(profileDir(name), 'skills')
+  if (existsSync(target)) {
+    for (const entry of readdirSync(target, { withFileTypes: true })) {
+      const link = join(target, entry.name)
+      // Only links made here: other broken links belong to the user.
+      if (entry.isSymbolicLink() && !existsSync(link) && readlinkSync(link) === join(source, entry.name)) {
+        unlinkSync(link)
+      }
+    }
+  }
+  if (!existsSync(source)) return
+  mkdirSync(target, { recursive: true })
+  for (const skill of readdirSync(source)) {
+    // Claude Code syncs `synced` per account.
+    if (skill.startsWith('.') || skill === 'synced' || !existsSync(join(source, skill))) continue
+    try {
+      symlinkSync(join(source, skill), join(target, skill))
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+    }
+  }
 }
 
 export function deleteProfile(name: string): void {

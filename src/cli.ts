@@ -7,6 +7,7 @@ import {
   createProfile,
   currentProfile,
   deleteProfile,
+  linkSkills,
   listProfiles,
   profileDir,
   setCurrent
@@ -44,6 +45,11 @@ function use(name: string): void {
   for (const source of authOverrides(name)) warn(`${source} takes priority over this login.`)
   if (!process.env.CCPROFILE_HOOK) {
     warn('The shell hook is not loaded. Add to ~/.zshrc: eval "$(ccprofile init zsh)"')
+  }
+  try {
+    linkSkills(name)
+  } catch (error) {
+    warn(`Could not link skills: ${(error as Error).message}`)
   }
 }
 
