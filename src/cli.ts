@@ -12,7 +12,7 @@ import {
   profileDir,
   setCurrent
 } from './profiles.js'
-import { zshHook } from './shell.js'
+import { powershellHook, zshHook } from './shell.js'
 import { list, menu, switched } from './ui.js'
 
 const HELP = `Usage:
@@ -20,8 +20,11 @@ const HELP = `Usage:
   ccprofile <name>       Switch to an account (your original one is "default")
   ccprofile add <name>   Add an account and log in, or log in again
   ccprofile rm <name>    Log out and delete an account's profile and conversations
-  ccprofile init zsh     Print the shell hook for ~/.zshrc
+  ccprofile init <shell> Print the shell hook (zsh or powershell)
 `
+
+const windows = process.platform === 'win32'
+const HOOKS: Record<string, string> = { zsh: zshHook, powershell: powershellHook }
 
 const warn = (message: string): void => console.error(`! ${message}`)
 
@@ -33,8 +36,13 @@ function requireProfile(name: string | undefined): string {
 }
 
 function claude(name: string, ...args: string[]): void {
-  const env = { ...process.env, CLAUDE_CONFIG_DIR: profileDir(name) }
-  const { error, status } = spawnSync('claude', args, { stdio: 'inherit', env })
+  const env: NodeJS.ProcessEnv = { ...process.env, CLAUDE_CONFIG_DIR: profileDir(name) }
+  // npm installs claude as claude.cmd, which only cmd.exe can run. Without this variable,
+  // cmd.exe would prefer a claude.cmd in the current folder.
+  if (windows) env.NoDefaultCurrentDirectoryInExePath = '1'
+  const { error, status } = windows
+    ? spawnSync(['claude', ...args].join(' '), { stdio: 'inherit', env, shell: true })
+    : spawnSync('claude', args, { stdio: 'inherit', env })
   if (error) throw new Error(`Could not run claude: ${error.message}`)
   if (status !== 0) throw new Error(`claude ${args.join(' ')} did not finish.`)
 }
@@ -44,7 +52,10 @@ function use(name: string): void {
   console.log(switched(name))
   for (const source of authOverrides(name)) warn(`${source} takes priority over this login.`)
   if (!process.env.CCPROFILE_HOOK) {
-    warn('The shell hook is not loaded. Add to ~/.zshrc: eval "$(ccprofile init zsh)"')
+    const line = windows
+      ? '$PROFILE: Invoke-Expression (ccprofile init powershell | Out-String)'
+      : '~/.zshrc: eval "$(ccprofile init zsh)"'
+    warn(`The shell hook is not loaded. Add to ${line}`)
   }
   try {
     linkSkills(name)
@@ -114,8 +125,9 @@ async function main([command, arg]: string[]): Promise<void> {
   else if (command === 'add') add(arg ?? '')
   else if (command === 'rm') await remove(requireProfile(arg))
   else if (command === 'init') {
-    if (arg !== 'zsh') throw new Error('Only zsh is supported: ccprofile init zsh')
-    process.stdout.write(zshHook)
+    const hook = HOOKS[arg ?? '']
+    if (!hook) throw new Error('Supported shells: ccprofile init zsh, ccprofile init powershell')
+    process.stdout.write(hook)
   } else if (['help', '-h', '--help'].includes(command)) process.stdout.write(HELP)
   else use(requireProfile(command))
 }
