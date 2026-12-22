@@ -96,6 +96,9 @@ export function createProfile(name: string): boolean {
   return true
 }
 
+// Windows ends a junction's target with a separator.
+const linkTarget = (link: string): string => readlinkSync(link).replace(/[\\/]$/, '')
+
 /** Links the original account's skills that the profile does not have yet, and drops links to deleted ones. */
 export function linkSkills(name: string): void {
   const source = join(configDir('default'), 'skills')
@@ -105,7 +108,7 @@ export function linkSkills(name: string): void {
     for (const entry of readdirSync(target, { withFileTypes: true })) {
       const link = join(target, entry.name)
       // Only links made here: other broken links belong to the user.
-      if (entry.isSymbolicLink() && !existsSync(link) && readlinkSync(link) === join(source, entry.name)) {
+      if (entry.isSymbolicLink() && !existsSync(link) && linkTarget(link) === join(source, entry.name)) {
         unlinkSync(link)
       }
     }
@@ -114,9 +117,11 @@ export function linkSkills(name: string): void {
   mkdirSync(target, { recursive: true })
   for (const skill of readdirSync(source)) {
     // Claude Code syncs `synced` per account.
-    if (skill.startsWith('.') || skill === 'synced' || !existsSync(join(source, skill))) continue
+    if (skill.startsWith('.') || skill === 'synced') continue
+    if (!statSync(join(source, skill), { throwIfNoEntry: false })?.isDirectory()) continue
     try {
-      symlinkSync(join(source, skill), join(target, skill))
+      // Windows needs no administrator rights for a junction. Other systems ignore the type.
+      symlinkSync(join(source, skill), join(target, skill), 'junction')
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
     }

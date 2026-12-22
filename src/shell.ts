@@ -47,3 +47,53 @@ if [[ ! -o interactive ]]; then
   _ccprofile_sync
 fi
 `
+
+// PowerShell has no preexec. It calls PSConsoleHostReadLine for every line you type, so
+// syncing after it returns has the same effect. The profile also syncs on load, for shells
+// that never read a line, such as `pwsh -Command claude`.
+// ASCII only: Windows PowerShell decodes this output with the console's legacy code page.
+export const powershellHook = String.raw`function global:_ccprofile_sync {
+  $userHome = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
+  $root = Join-Path $userHome '.ccprofile'
+  $profiles = Join-Path $root 'profiles'
+  $current = Join-Path $root 'current'
+  $name = ''
+  if (Test-Path -LiteralPath $current) { $name = "$(Get-Content -LiteralPath $current -TotalCount 1)".Trim() }
+  $prefix = $profiles + [IO.Path]::DirectorySeparatorChar
+  $inProfile = "$env:CLAUDE_CONFIG_DIR".StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)
+  if ($name -and (Test-Path -LiteralPath (Join-Path $profiles $name) -PathType Container)) {
+    if ($env:CLAUDE_CONFIG_DIR -and -not $inProfile) { $env:CCPROFILE_DEFAULT_DIR = $env:CLAUDE_CONFIG_DIR }
+    $env:CLAUDE_CONFIG_DIR = Join-Path $profiles $name
+    # This token outranks the profile's login, so set it aside until default is selected.
+    if ($env:CLAUDE_CODE_OAUTH_TOKEN) {
+      $global:_ccprofile_oauth_token = $env:CLAUDE_CODE_OAUTH_TOKEN
+      $env:CLAUDE_CODE_OAUTH_TOKEN = $null
+    }
+  } elseif ($inProfile) {
+    $env:CLAUDE_CONFIG_DIR = $env:CCPROFILE_DEFAULT_DIR
+    $env:CCPROFILE_DEFAULT_DIR = $null
+    if (Test-Path variable:global:_ccprofile_oauth_token) {
+      $env:CLAUDE_CODE_OAUTH_TOKEN = $global:_ccprofile_oauth_token
+      Remove-Variable -Scope Global _ccprofile_oauth_token
+    }
+  }
+}
+
+function global:ccprofile {
+  $env:CCPROFILE_HOOK = '1'
+  try { & (Get-Command ccprofile -CommandType Application | Select-Object -First 1) @args }
+  finally { $env:CCPROFILE_HOOK = $null }
+  _ccprofile_sync
+}
+
+# Loading twice must not wrap the wrapper.
+if (-not (Test-Path variable:global:_ccprofile_readline)) {
+  $global:_ccprofile_readline = $function:PSConsoleHostReadLine
+  function global:PSConsoleHostReadLine {
+    $line = if ($global:_ccprofile_readline) { & $global:_ccprofile_readline } else { $Host.UI.ReadLine() }
+    _ccprofile_sync
+    $line
+  }
+}
+_ccprofile_sync
+`

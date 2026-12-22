@@ -12,13 +12,22 @@ ccprofile은 여러 계정에 동시에 로그인해 두는 [공식 문서의 �
 
 ## 설치
 
-macOS 또는 Linux의 zsh, Node.js 22 이상, Claude Code가 필요합니다.
+macOS 또는 Linux의 zsh나 Windows의 PowerShell(실험적 지원), 그리고 Node.js 22 이상과 Claude Code가 필요합니다.
 
 ```sh
 npm install -g ccprofile-cli
 echo 'eval "$(ccprofile init zsh)"' >> ~/.zshrc
 source ~/.zshrc
 ```
+
+Windows에서는 설치한 뒤 두 번째 줄을 PowerShell 프로필(`notepad $PROFILE`) 맨 끝에 추가하세요.
+
+```powershell
+npm install -g ccprofile-cli
+Invoke-Expression (ccprofile init powershell | Out-String)
+```
+
+Windows는 실험적으로 지원합니다. 자동 테스트는 통과했지만 실제 계정으로는 확인하지 못했습니다. 문제가 있으면 [이슈로 알려주세요](https://github.com/HongHyunKi/ccprofile/issues). CMD와 Git Bash는 지원하지 않습니다. PowerShell이 스크립트 실행을 막으면 [실행 정책](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies)을 참고하세요.
 
 ## 사용법
 
@@ -49,17 +58,17 @@ source ~/.zshrc
 - `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `apiKeyHelper`는 모든 로그인보다 우선합니다. 설정되어 있으면 ccprofile이 경고합니다.
 - 추가한 계정을 쓰는 동안에는 셸에서 `CLAUDE_CODE_OAUTH_TOKEN`이 해제되고, `default`로 돌아오면 복원됩니다.
 - Orca처럼 계정을 직접 선택하는 앱의 터미널에서는 ccprofile의 선택이 앱의 선택을 덮어쓸 수 있습니다. 그곳에서는 `ccprofile default`를 사용하세요.
-- 선택은 입력한 명령에 적용되고, `~/.zshrc`를 읽을 때는 적용되지 않습니다. 로그인 셸에서 환경을 읽는 앱(Orca, 에디터)은 계속 원래 계정을 봅니다.
+- 선택은 입력한 명령에 적용되고, `~/.zshrc`를 읽을 때는 적용되지 않습니다. 로그인 셸에서 환경을 읽는 앱(Orca, 에디터)은 계속 원래 계정을 봅니다. PowerShell에서는 프로필을 읽을 때도 적용됩니다.
 
 ## 제거
 
-계정마다 `ccprofile rm <이름>`을 실행하고, `~/.zshrc`에서 `eval` 줄을 지운 뒤 `npm uninstall -g ccprofile-cli`를 실행하세요.
+계정마다 `ccprofile rm <이름>`을 실행하고, `~/.zshrc`에서 `eval` 줄을(PowerShell은 `$PROFILE`에서 `Invoke-Expression` 줄을) 지운 뒤 `npm uninstall -g ccprofile-cli`를 실행하세요.
 
 ## 개발
 
 ```sh
 npm install
-npm test   # zsh 필요
+npm test   # macOS와 Linux에서는 zsh 필요
 ```
 
 ## 라이선스

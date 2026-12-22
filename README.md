@@ -12,13 +12,22 @@ It is meant for keeping separate accounts apart, such as work and personal. This
 
 ## Install
 
-Requires zsh on macOS or Linux, Node.js 22 or later, and Claude Code.
+Requires zsh on macOS or Linux, or PowerShell on Windows (experimental), plus Node.js 22 or later and Claude Code.
 
 ```sh
 npm install -g ccprofile-cli
 echo 'eval "$(ccprofile init zsh)"' >> ~/.zshrc
 source ~/.zshrc
 ```
+
+On Windows, install it and add the second line to the end of your PowerShell profile (`notepad $PROFILE`):
+
+```powershell
+npm install -g ccprofile-cli
+Invoke-Expression (ccprofile init powershell | Out-String)
+```
+
+Windows support is experimental: it passes automated tests but has not been tried with real accounts. Please [report problems](https://github.com/HongHyunKi/ccprofile/issues). CMD and Git Bash are not supported. If PowerShell refuses to run scripts, see [execution policies](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies).
 
 ## Use
 
@@ -49,17 +58,17 @@ Skills in `~/.claude/skills` are shared: each time you switch to an added accoun
 - `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `apiKeyHelper` take priority over any login. ccprofile warns you when one is set.
 - `CLAUDE_CODE_OAUTH_TOKEN` is unset in your shell while an added account is active, and restored when you switch back to `default`.
 - Apps that choose an account themselves, such as Orca, can be overridden by ccprofile in their terminals. Use `ccprofile default` there.
-- The selection applies to commands you type, not to `~/.zshrc` itself. Apps that read your environment from a login shell (Orca, editors) keep seeing your original account.
+- The selection applies to commands you type, not to `~/.zshrc` itself. Apps that read your environment from a login shell (Orca, editors) keep seeing your original account. In PowerShell, the selection also applies when your profile loads.
 
 ## Uninstall
 
-Run `ccprofile rm <name>` for each account, remove the `eval` line from `~/.zshrc`, then run `npm uninstall -g ccprofile-cli`.
+Run `ccprofile rm <name>` for each account, remove the `eval` line from `~/.zshrc` (or the `Invoke-Expression` line from `$PROFILE`), then run `npm uninstall -g ccprofile-cli`.
 
 ## Development
 
 ```sh
 npm install
-npm test   # needs zsh
+npm test   # needs zsh on macOS and Linux
 ```
 
 ## License

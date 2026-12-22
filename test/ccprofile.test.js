@@ -18,18 +18,19 @@ import { dirname, join, resolve } from 'node:path'
 import { beforeEach, test } from 'node:test'
 
 const cli = resolve('dist/cli.js')
-const fakeClaude = `#!/bin/sh
-case "$1 $2" in
-  "auth login")
-    [ -n "$FAIL_LOGIN" ] && exit 1
-    node -e '
-      const fs = require("fs"), dir = process.env.CLAUDE_CONFIG_DIR, f = dir + "/.claude.json"
-      const s = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : {}
-      s.oauthAccount = { emailAddress: require("path").basename(dir) + "@example.com" }
-      fs.writeFileSync(f, JSON.stringify(s))' ;;
-  "auth logout") echo "logout $CLAUDE_CONFIG_DIR" ;;
-  *) echo "RUN dir=\${CLAUDE_CONFIG_DIR:-none} token=\${CLAUDE_CODE_OAUTH_TOKEN:-none}" ;;
-esac
+const windows = process.platform === 'win32'
+const fakeClaude = `#!/usr/bin/env node
+const fs = require('fs'), path = require('path')
+const { CLAUDE_CONFIG_DIR: dir, CLAUDE_CODE_OAUTH_TOKEN: token, FAIL_LOGIN } = process.env
+const command = process.argv.slice(2).join(' ')
+if (command === 'auth login') {
+  if (FAIL_LOGIN) process.exit(1)
+  const file = path.join(dir, '.claude.json')
+  const state = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : {}
+  state.oauthAccount = { emailAddress: path.basename(dir) + '@example.com' }
+  fs.writeFileSync(file, JSON.stringify(state))
+} else if (command === 'auth logout') console.log('logout ' + dir)
+else console.log('RUN dir=' + (dir || 'none') + ' token=' + (token || 'none'))
 `
 
 let home
@@ -40,10 +41,20 @@ beforeEach(() => {
   mkdirSync(join(home, '.claude'))
   writeFileSync(join(home, 'bin/claude'), fakeClaude)
   chmodSync(join(home, 'bin/claude'), 0o755)
-  chmodSync(cli, 0o755)
-  symlinkSync(cli, join(home, 'bin/ccprofile'))
+  if (windows) {
+    // The same launchers npm creates.
+    writeFileSync(join(home, 'bin/claude.cmd'), '@node "%~dp0claude" %*\r\n')
+    writeFileSync(join(home, 'bin/ccprofile.cmd'), `@node "${cli}" %*\r\n`)
+  } else {
+    chmodSync(cli, 0o755)
+    symlinkSync(cli, join(home, 'bin/ccprofile'))
+  }
   writeFileSync(join(home, '.zshrc'), 'eval "$(command ccprofile init zsh)"\n')
   env = { HOME: home, PATH: `${home}/bin:${dirname(process.execPath)}:/usr/bin:/bin`, TERM: 'xterm' }
+  if (windows) {
+    const system = Object.entries(process.env).filter(([name]) => !/^(path$|claude|anthropic|ccprofile)/i.test(name))
+    env = { ...Object.fromEntries(system), USERPROFILE: home, PATH: `${home}\\bin;${process.env.PATH}` }
+  }
 })
 
 const run = (args, options = {}) =>
@@ -121,7 +132,7 @@ test('rm asks first, logs out and returns to default', () => {
   run(['rm', 'work'], { input: 'n\n' })
   assert.equal(existsSync(profile('work')), true)
   const result = run(['rm', 'work'], { input: 'y\n' })
-  assert.match(result.stdout, new RegExp(`logout ${profile('work')}`))
+  assert.ok(result.stdout.includes(`logout ${profile('work')}`))
   assert.equal(existsSync(profile('work')), false)
   assert.match(run([]).stdout, /● default/)
   assert.equal(run(['rm', 'default']).status, 1)
@@ -136,7 +147,7 @@ test('warns about credentials that outrank the login', () => {
   assert.match(stderr, /hook is not loaded/)
 })
 
-test('zsh follows switches and restores the original environment', () => {
+test('zsh follows switches and restores the original environment', { skip: windows }, () => {
   run(['add', 'work'])
   run(['default'])
   const work = `RUN dir=${profile('work')} token=none`
@@ -157,7 +168,7 @@ ccprofile default; claude
   )
 })
 
-test('apps reading the login shell environment still see the original account', () => {
+test('apps reading the login shell environment still see the original account', { skip: windows }, () => {
   run(['add', 'work'])
   const read = (extra = {}) =>
     spawnSync('zsh', ['-ilc', 'echo "RUN dir=${CLAUDE_CONFIG_DIR:-none}"'], {
@@ -168,7 +179,7 @@ test('apps reading the login shell environment still see the original account', 
   assert.equal(read({ CLAUDE_CONFIG_DIR: `${home}/own` }), `RUN dir=${home}/own`)
 })
 
-test('omc sessions ignore the account the tmux server was started with', () => {
+test('omc sessions ignore the account the tmux server was started with', { skip: windows }, () => {
   run(['add', 'work'])
   // omc runs this in a tmux pane: the server's old environment, then ~/.zshrc, then claude.
   const pane = (server) =>
@@ -240,3 +251,89 @@ test('switching drops links to deleted skills only', () => {
   assert.doesNotMatch(result.stderr, /link skills/)
   assert.deepEqual(readdirSync(target).sort(), ['mine', 'other'])
 })
+
+// CI must run these, so a missing shell only skips them on a developer's machine.
+const missing = (command, args) => !process.env.CI && spawnSync(command, args).error !== undefined
+const loadHook = 'Invoke-Expression (ccprofile init powershell | Out-String)'
+
+for (const powershell of windows ? ['pwsh', 'powershell'] : ['pwsh']) {
+  test(`${powershell} follows switches and restores the original environment`, { skip: missing(powershell, ['-v']) }, () => {
+    run(['add', 'work'])
+    const current = join(home, '.ccprofile/current')
+    // PowerShell calls PSConsoleHostReadLine for each line you type; stand in for PSReadLine.
+    const script = `
+function global:PSConsoleHostReadLine { 'typed' }
+${loadHook}
+${loadHook}
+claude
+ccprofile work; claude
+Set-Content -LiteralPath '${current}' default
+"RUN $(PSConsoleHostReadLine)"; claude
+Set-Content -LiteralPath '${current}' work
+"RUN $(PSConsoleHostReadLine)"; claude
+ccprofile default; claude
+`
+    const shell = (extra = {}) => {
+      const result = spawnSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', script], {
+        encoding: 'utf8',
+        env: { ...env, ...extra }
+      })
+      assert.equal(result.error, undefined)
+      assert.equal(result.stderr, '')
+      return result.stdout.split(/\r?\n/).filter((line) => line.startsWith('RUN'))
+    }
+    const work = `RUN dir=${profile('work')} token=none`
+    const expected = (own) => [own, work, 'RUN typed', own, 'RUN typed', work, own]
+    run(['default'])
+    assert.deepEqual(shell(), expected('RUN dir=none token=none'))
+    run(['default'])
+    const own = join(home, 'own')
+    assert.deepEqual(
+      shell({ CLAUDE_CONFIG_DIR: own, CLAUDE_CODE_OAUTH_TOKEN: 'tok' }),
+      expected(`RUN dir=${own} token=tok`)
+    )
+  })
+}
+
+test(
+  'an open PowerShell terminal follows switches and shows the picker',
+  { skip: windows || missing('pwsh', ['-v']) || missing('tmux', ['-V']) },
+  async () => {
+    run(['add', 'work'])
+    run(['default'])
+    const config = join(home, '.config/powershell')
+    mkdirSync(config, { recursive: true })
+    writeFileSync(join(config, 'Microsoft.PowerShell_profile.ps1'), `${loadHook}\n`)
+    const tmux = (...args) =>
+      spawnSync('tmux', ['-S', join(home, 'tmux'), '-f', '/dev/null', ...args], {
+        encoding: 'utf8',
+        env: { ...process.env, ...env, LC_ALL: 'C.UTF-8' }
+      })
+    const until = async (text) => {
+      for (let i = 0; i < 150; i++) {
+        const screen = tmux('capture-pane', '-p', '-J', '-t', 'test').stdout
+        if (screen.includes(text)) return
+        await new Promise((done) => setTimeout(done, 200))
+      }
+      assert.fail(`'${text}' did not appear:\n${tmux('capture-pane', '-p', '-J', '-t', 'test').stdout}`)
+    }
+    try {
+      const started = tmux('new-session', '-d', '-s', 'test', '-x', '200', '-y', '40', 'pwsh -NoLogo')
+      assert.equal(started.status, 0, started.stderr)
+      await until('PS ')
+      // The terminal is already waiting at its prompt when another one switches.
+      run(['work'])
+      tmux('send-keys', '-t', 'test', 'claude', 'Enter')
+      await until(`RUN dir=${profile('work')} token=none`)
+      tmux('send-keys', '-t', 'test', 'ccprofile', 'Enter')
+      await until('▶')
+      tmux('send-keys', '-t', 'test', 'Up')
+      tmux('send-keys', '-t', 'test', 'Enter')
+      await until('switched to default')
+      tmux('send-keys', '-t', 'test', 'claude', 'Enter')
+      await until('RUN dir=none token=none')
+    } finally {
+      tmux('kill-server')
+    }
+  }
+)

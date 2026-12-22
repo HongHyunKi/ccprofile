@@ -1,0 +1,36 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y zsh tmux
+      - if: runner.os == 'macOS'
+        run: command -v tmux || brew install tmux
+      - run: npm ci
+      - run: npm test
+      - name: Install the package and load the hook
+        shell: pwsh
+        run: |
+          npm install -g (npm pack --silent)
+          Invoke-Expression (ccprofile init powershell | Out-String)
+          if ((Get-Command ccprofile).CommandType -ne 'Function') { throw 'The hook did not load.' }
+          if (-not (ccprofile | Select-String default)) { throw 'ccprofile did not run.' }

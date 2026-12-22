@@ -6,7 +6,8 @@
     "claude-code",
     "account-switcher",
     "cli",
-    "zsh"
+    "zsh",
+    "powershell"
   ],
   "license": "MIT",
   "author": "Hyunki Hong (https://github.com/HongHyunKi)",
@@ -25,7 +26,8 @@
   ],
   "os": [
     "darwin",
-    "linux"
+    "linux",
+    "win32"
   ],
   "engines": {
     "node": ">=22"

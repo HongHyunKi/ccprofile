@@ -12,13 +12,22 @@ ccprofile が使うのは `CLAUDE_CONFIG_DIR` だけです。これは複数の�
 
 ## インストール
 
-macOS または Linux の zsh、Node.js 22 以降、Claude Code が必要です。
+macOS または Linux の zsh、もしくは Windows の PowerShell（実験的サポート）と、Node.js 22 以降、Claude Code が必要です。
 
 ```sh
 npm install -g ccprofile-cli
 echo 'eval "$(ccprofile init zsh)"' >> ~/.zshrc
 source ~/.zshrc
 ```
+
+Windows では、インストール後に 2 行目を PowerShell プロファイル（`notepad $PROFILE`）の最後に追加してください。
+
+```powershell
+npm install -g ccprofile-cli
+Invoke-Expression (ccprofile init powershell | Out-String)
+```
+
+Windows のサポートは実験的です。自動テストは通っていますが、実際のアカウントでは確認できていません。問題があれば [Issue でお知らせください](https://github.com/HongHyunKi/ccprofile/issues)。CMD と Git Bash には対応していません。PowerShell がスクリプトの実行を拒否する場合は、[実行ポリシー](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies)を参照してください。
 
 ## 使い方
 
@@ -49,17 +58,17 @@ source ~/.zshrc
 - `ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`、`apiKeyHelper` は、どのログインよりも優先されます。設定されている場合は ccprofile が警告します。
 - 追加したアカウントを使っている間、シェルの `CLAUDE_CODE_OAUTH_TOKEN` は解除され、`default` に戻すと復元されます。
 - Orca のように独自にアカウントを選択するアプリのターミナルでは、ccprofile の選択がアプリの選択を上書きすることがあります。そこでは `ccprofile default` を使ってください。
-- 選択は入力したコマンドに適用され、`~/.zshrc` の読み込み時には適用されません。ログインシェルから環境を読むアプリ（Orca、エディタ）は元のアカウントを見続けます。
+- 選択は入力したコマンドに適用され、`~/.zshrc` の読み込み時には適用されません。ログインシェルから環境を読むアプリ（Orca、エディタ）は元のアカウントを見続けます。PowerShell では、プロファイルの読み込み時にも適用されます。
 
 ## アンインストール
 
-アカウントごとに `ccprofile rm <名前>` を実行し、`~/.zshrc` から `eval` の行を削除してから、`npm uninstall -g ccprofile-cli` を実行してください。
+アカウントごとに `ccprofile rm <名前>` を実行し、`~/.zshrc` から `eval` の行（PowerShell では `$PROFILE` から `Invoke-Expression` の行）を削除してから、`npm uninstall -g ccprofile-cli` を実行してください。
 
 ## 開発
 
 ```sh
 npm install
-npm test   # zsh が必要
+npm test   # macOS と Linux では zsh が必要
 ```
 
 ## ライセンス
